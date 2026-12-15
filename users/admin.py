@@ -6,10 +6,10 @@ from .models import CustomUser
 
 @admin.register(CustomUser)
 class CustomUserAdmin(UserAdmin):
-    list_display = ("id", "email", "is_active", "is_staff", "is_superuser")
+    list_display = ("id", "email", "phone_number", "is_active", "is_staff", "is_superuser")
     ordering = ("email",)
     fieldsets = (
-        (None, {"fields": ("email", "password")}),
+        (None, {"fields": ("email", "phone_number", "password")}),
         (
             "Permissions",
             {
@@ -29,7 +29,7 @@ class CustomUserAdmin(UserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("email", "password1", "password2"),
+                "fields": ("email", "phone_number", "password1", "password2"),
             },
         ),
     )

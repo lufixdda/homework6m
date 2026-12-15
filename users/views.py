@@ -48,14 +48,9 @@ class RegistrationAPIView(CreateAPIView):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        email = serializer.validated_data["email"]
-        password = serializer.validated_data["password"]
-
         # Use transaction to ensure data consistency
         with transaction.atomic():
-            user = CustomUser.objects.create_user(
-                email=email, password=password, is_active=False
-            )
+            user = serializer.save()
 
             # Create a random 6-digit code
             code = "".join(random.choices(string.digits, k=6))
@@ -88,5 +83,5 @@ class ConfirmUserAPIView(CreateAPIView):
 
         return Response(
             status=status.HTTP_200_OK,
-            data={"message": "User аккаунт успешно активирован", "key": token.key},
+            data={"message": "User account successfully activated", "key": token.key},
         )
