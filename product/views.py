@@ -4,11 +4,12 @@ from collections import OrderedDict
 from rest_framework import status
 from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.pagination import PageNumberPagination
+from rest_framework.permissions import SAFE_METHODS
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
-from common.permissions import IsAnonymous, IsOwner, CanEdit
+from common.permissions import IsAnonymous, IsModerator, IsOwner, CanEdit
 
 from .models import Category, Product, Review
 from .serializers import (
@@ -76,7 +77,13 @@ class ProductListCreateAPIView(ListCreateAPIView):
     queryset = Product.objects.select_related("category").all()
     serializer_class = ProductSerializer
     pagination_class = CustomPagination
-    permission_classes = [IsOwner | IsAnonymous]
+
+    def get_permissions(self):
+        if self.request.method in SAFE_METHODS:
+            return [IsAnonymous()]
+        if getattr(self.request.user, "is_staff", False):
+            return [IsModerator()]
+        return [IsOwner()]
 
     def post(self, request, *args, **kwargs):
         serializer = ProductValidateSerializer(data=request.data)
@@ -106,7 +113,7 @@ class ProductDetailAPIView(RetrieveUpdateDestroyAPIView):
     queryset = Product.objects.select_related("category").all()
     serializer_class = ProductSerializer
     lookup_field = "id"
-    permission_classes = [(IsOwner & CanEdit) | IsAnonymous]
+    permission_classes = [(IsOwner & CanEdit) | IsAnonymous | IsModerator]
 
     def put(self, request, *args, **kwargs):
         product = self.get_object()
