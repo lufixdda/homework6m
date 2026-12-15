@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
 from common.permissions import IsAnonymous, IsModerator, IsOwner, CanEdit
+from common.validators import validate_age
 
 from .models import Category, Product, Review
 from .serializers import (
@@ -86,6 +87,8 @@ class ProductListCreateAPIView(ListCreateAPIView):
         return [IsOwner()]
 
     def post(self, request, *args, **kwargs):
+        validate_age(request)
+
         serializer = ProductValidateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

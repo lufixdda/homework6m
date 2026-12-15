@@ -7,11 +7,13 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.generics import CreateAPIView
 from rest_framework.response import Response
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .models import ConfirmationCode, CustomUser
 from .serializers import (
     AuthValidateSerializer,
     ConfirmationSerializer,
+    CustomTokenObtainPairSerializer,
     RegisterValidateSerializer,
 )
 
@@ -85,3 +87,7 @@ class ConfirmUserAPIView(CreateAPIView):
             status=status.HTTP_200_OK,
             data={"message": "User account successfully activated", "key": token.key},
         )
+
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer

@@ -1,5 +1,7 @@
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
 from .models import ConfirmationCode, CustomUser
 
 
@@ -43,7 +45,7 @@ class RegisterValidateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CustomUser
-        fields = ["email", "password", "password_confirm", "phone_number"]
+        fields = ["email", "password", "password_confirm", "phone_number", "birthdate"]
         extra_kwargs = {
             "email": {"help_text": "User's email address (used for login)"},
         }
@@ -85,3 +87,11 @@ class ConfirmationSerializer(serializers.Serializer):
             raise ValidationError("Invalid confirmation code!")
 
         return attrs
+
+
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["birthdate"] = user.birthdate.isoformat() if user.birthdate else None
+        return token
