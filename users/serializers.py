@@ -2,7 +2,8 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .models import ConfirmationCode, CustomUser
+from common.utils import get_confirmation_code
+from .models import CustomUser
 
 
 class OAuthCodeSerializer(serializers.Serializer):
@@ -78,12 +79,11 @@ class ConfirmationSerializer(serializers.Serializer):
         except CustomUser.DoesNotExist:
             raise ValidationError("User does not exist!")
 
-        try:
-            confirmation_code = ConfirmationCode.objects.get(user=user)
-        except ConfirmationCode.DoesNotExist:
+        stored_code = get_confirmation_code(user_id)
+        if stored_code is None:
             raise ValidationError("Confirmation code not found!")
 
-        if confirmation_code.code != code:
+        if str(stored_code) != code:
             raise ValidationError("Invalid confirmation code!")
 
         return attrs

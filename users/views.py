@@ -9,7 +9,8 @@ from rest_framework.generics import CreateAPIView
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from .models import ConfirmationCode, CustomUser
+from common.utils import delete_confirmation_code, set_confirmation_code
+from .models import CustomUser
 from .serializers import (
     AuthValidateSerializer,
     ConfirmationSerializer,
@@ -54,10 +55,9 @@ class RegistrationAPIView(CreateAPIView):
         with transaction.atomic():
             user = serializer.save()
 
-            # Create a random 6-digit code
+            # Create a random 6-digit code and store it in Redis with 5-minute TTL
             code = "".join(random.choices(string.digits, k=6))
-
-            confirmation_code = ConfirmationCode.objects.create(user=user, code=code)
+            set_confirmation_code(user.id, code)
 
         return Response(
             status=status.HTTP_201_CREATED,
@@ -74,14 +74,13 @@ class ConfirmUserAPIView(CreateAPIView):
 
         user_id = serializer.validated_data["user_id"]
 
-        with transaction.atomic():
-            user = CustomUser.objects.get(id=user_id)
-            user.is_active = True
-            user.save()
+        user = CustomUser.objects.get(id=user_id)
+        user.is_active = True
+        user.save()
 
-            token, _ = Token.objects.get_or_create(user=user)
+        token, _ = Token.objects.get_or_create(user=user)
 
-            ConfirmationCode.objects.filter(user=user).delete()
+        delete_confirmation_code(user.id)
 
         return Response(
             status=status.HTTP_200_OK,
